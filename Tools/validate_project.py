@@ -36,6 +36,10 @@ def main():
     require("ShowMainMenu();" in runtime and "ShowScanReview();" in runtime,
             "menu and scan-review navigation are incomplete")
 
+    preprocessor = read("Assets/GUZOND/Scripts/Editor/GuzondBuildPreprocessor.cs")
+    require("IPreprocessBuildWithReport" in preprocessor, "CI build preprocessor is missing")
+    require("BuildFailedException" in preprocessor, "build preprocessor must fail clearly without a startup scene")
+
     editor = read("Assets/GUZOND/Scripts/Editor/GuzondSceneSetup.cs")
     for invariant in (
         'SetApplicationIdentifier(BuildTargetGroup.Android, "com.guzond.game")',
