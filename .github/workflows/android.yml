@@ -15,14 +15,35 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  validate:
+    name: Validate project files
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Validate project structure and source invariants
+        run: python3 Tools/validate_project.py
+
   build-android:
     name: Build Android APK
+    needs: validate
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
           lfs: true
+
+      - name: Check Unity license configuration
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: |
+          if [ -z "$UNITY_LICENSE" ]; then
+            echo "::error::Missing UNITY_LICENSE. Add the Unity Personal license file as a repository Actions secret."
+            exit 1
+          fi
 
       - name: Build with Unity
         uses: game-ci/unity-builder@v4
@@ -36,12 +57,32 @@ jobs:
           unityVersion: 6000.0.23f1
           buildName: GUZOND
           buildsPath: build
-          allowDirtyBuild: true
+          androidExportType: androidPackage
+          allowDirtyBuild: false
+
+      - name: Verify APK output and minimum size
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="$(find build -type f -name '*.apk' -print -quit)"
+          if [ -z "$APK" ]; then
+            echo "::error::Unity build finished without producing an APK."
+            exit 1
+          fi
+          SIZE_BYTES="$(stat -c%s "$APK")"
+          MIN_BYTES=$((30 * 1024 * 1024))
+          echo "APK: $APK"
+          echo "APK size: $SIZE_BYTES bytes"
+          if [ "$SIZE_BYTES" -lt "$MIN_BYTES" ]; then
+            echo "::error::APK is smaller than the required 30 MiB. Add real game content or review build stripping; do not pad the package."
+            exit 1
+          fi
+          echo "APK size gate passed (>= 30 MiB)."
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: GUZOND-Android
-          path: build/Android/*.apk
+          path: build/**/*.apk
           if-no-files-found: error
           retention-days: 14

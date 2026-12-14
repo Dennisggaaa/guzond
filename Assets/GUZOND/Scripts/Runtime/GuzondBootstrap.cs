@@ -19,7 +19,15 @@ namespace Guzond
         {
             Application.targetFrameRate = 60;
             Screen.orientation = ScreenOrientation.Portrait;
-            font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+
+            font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            if (font == null)
+            {
+                Debug.LogError("GUZOND: Unity runtime font could not be loaded. UI initialization was stopped.");
+                enabled = false;
+                return;
+            }
+
             EnsureEventSystem();
             BuildCanvas();
             ShowMainMenu();
@@ -28,15 +36,27 @@ namespace Guzond
         private void EnsureEventSystem()
         {
             if (FindObjectOfType<EventSystem>() != null) return;
-            var go = new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
-            DontDestroyOnLoad(go);
+
+            var eventSystem = new GameObject(
+                "EventSystem",
+                typeof(EventSystem),
+                typeof(StandaloneInputModule));
+            DontDestroyOnLoad(eventSystem);
         }
 
         private void BuildCanvas()
         {
-            var root = new GameObject("GUZOND_UI", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            var root = new GameObject(
+                "GUZOND_UI",
+                typeof(RectTransform),
+                typeof(Canvas),
+                typeof(CanvasScaler),
+                typeof(GraphicRaycaster));
+
             canvas = root.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.pixelPerfect = false;
+
             var scaler = root.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1080, 1920);
@@ -45,12 +65,19 @@ namespace Guzond
 
         private void ClearPage()
         {
-            if (page != null) Destroy(page);
-            page = new GameObject("Page");
+            if (page != null)
+            {
+                Destroy(page);
+            }
+
+            // RectTransform is required by Stretch; a plain GameObject has no RectTransform.
+            page = new GameObject("Page", typeof(RectTransform));
             page.transform.SetParent(canvas.transform, false);
             Stretch(page.GetComponent<RectTransform>());
+
             var image = page.AddComponent<Image>();
             image.color = Background;
+            image.raycastTarget = true;
         }
 
         private void ShowMainMenu()
@@ -110,10 +137,12 @@ namespace Guzond
         {
             var go = new GameObject("Text", typeof(RectTransform), typeof(Text));
             go.transform.SetParent(page.transform, false);
+
             var rect = go.GetComponent<RectTransform>();
             rect.anchorMin = rect.anchorMax = anchor;
             rect.sizeDelta = new Vector2(dimensions.x * 1080f, dimensions.y * 1920f);
             rect.anchoredPosition = Vector2.zero;
+
             var text = go.GetComponent<Text>();
             text.font = font;
             text.text = value;
@@ -122,24 +151,30 @@ namespace Guzond
             text.alignment = TextAnchor.MiddleCenter;
             text.horizontalOverflow = HorizontalWrapMode.Wrap;
             text.verticalOverflow = VerticalWrapMode.Overflow;
+            text.raycastTarget = false;
         }
 
         private void AddButton(string label, Vector2 anchor, UnityEngine.Events.UnityAction action, bool secondary = false)
         {
             var go = new GameObject(label, typeof(RectTransform), typeof(Image), typeof(Button));
             go.transform.SetParent(page.transform, false);
+
             var rect = go.GetComponent<RectTransform>();
             rect.anchorMin = rect.anchorMax = anchor;
             rect.sizeDelta = new Vector2(790, 118);
             rect.anchoredPosition = Vector2.zero;
+
             var image = go.GetComponent<Image>();
             image.color = secondary ? Panel : Accent;
+
             var button = go.GetComponent<Button>();
             button.targetGraphic = image;
             button.onClick.AddListener(action);
+
             var caption = new GameObject("Label", typeof(RectTransform), typeof(Text));
             caption.transform.SetParent(go.transform, false);
             Stretch(caption.GetComponent<RectTransform>());
+
             var text = caption.GetComponent<Text>();
             text.font = font;
             text.text = label;
@@ -147,10 +182,17 @@ namespace Guzond
             text.fontStyle = FontStyle.Bold;
             text.color = secondary ? Color.white : Background;
             text.alignment = TextAnchor.MiddleCenter;
+            text.raycastTarget = false;
         }
 
         private static void Stretch(RectTransform rect)
         {
+            if (rect == null)
+            {
+                Debug.LogError("GUZOND: Stretch received a missing RectTransform.");
+                return;
+            }
+
             rect.anchorMin = Vector2.zero;
             rect.anchorMax = Vector2.one;
             rect.offsetMin = Vector2.zero;

@@ -4,6 +4,9 @@
 - [x] Unity project and package baseline
 - [x] Portrait-first menu and navigation prototype
 - [x] GitHub Actions Android build workflow
+- [x] Fix UI page RectTransform initialization
+- [x] Configure Android ARM64 / IL2CPP / portrait player settings
+- [x] Add static project validation and APK size gate
 - [ ] Validate first licensed Android build on Actions and install on a physical device
 
 ## Milestone 2 — Real room capture
@@ -27,7 +30,8 @@
 - [ ] Obstacle-aware navigation and collision avoidance
 
 ## Quality gates
+- Run dependency-free project validation on every push and pull request
 - Compile in the exact Unity editor version used by CI
-- Run static checks and automated edit-mode tests where practical
-- Build APK in GitHub Actions
+- Run automated edit-mode tests where practical
+- Require a real APK artifact of at least 30 MiB
 - Test AR behavior on a physical ARCore device; CI cannot validate camera tracking or reconstruction quality
