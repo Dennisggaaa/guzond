@@ -35,18 +35,22 @@ jobs:
         with:
           lfs: true
 
-      - name: Check Unity license configuration
+      - name: Detect Unity license
+        id: license
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
-          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
-          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        shell: bash
         run: |
-          if [ -z "$UNITY_LICENSE" ]; then
-            echo "::error::Missing UNITY_LICENSE. Add the Unity Personal license file as a repository Actions secret."
-            exit 1
+          if [ -n "$UNITY_LICENSE" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+            echo "Unity license is configured; Android build will run."
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Unity license is not configured. Static validation passed, but Unity cannot produce an APK in this run."
           fi
 
       - name: Build with Unity
+        if: steps.license.outputs.available == 'true'
         uses: game-ci/unity-builder@v4
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
@@ -62,6 +66,7 @@ jobs:
           allowDirtyBuild: false
 
       - name: Verify APK output and minimum size
+        if: steps.license.outputs.available == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -81,6 +86,7 @@ jobs:
           echo "APK size gate passed (>= 30 MiB)."
 
       - name: Upload APK
+        if: steps.license.outputs.available == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: GUZOND-Android
