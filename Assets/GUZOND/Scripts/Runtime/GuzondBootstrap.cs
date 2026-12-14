@@ -35,7 +35,7 @@ namespace Guzond
 
         private void EnsureEventSystem()
         {
-            if (FindObjectOfType<EventSystem>() != null) return;
+            if (FindFirstObjectByType<EventSystem>() != null) return;
 
             var eventSystem = new GameObject(
                 "EventSystem",

@@ -25,6 +25,7 @@ jobs:
         run: python3 Tools/validate_project.py
 
   build-android:
+    if: github.event_name != 'pull_request'
     name: Build Android APK
     needs: validate
     runs-on: ubuntu-latest
