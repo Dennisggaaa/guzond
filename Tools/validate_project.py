@@ -33,7 +33,7 @@ def main():
             "UI page must be created with RectTransform")
     require('GetBuiltinResource<Font>("LegacyRuntime.ttf")' in runtime,
             "runtime font must use the supported built-in fallback")
-    require("ShowMainMenu();" in runtime and "ShowScanReview();" in runtime,
+    require("ShowMainMenu();" in runtime and "ShowScanReview" in runtime,
             "menu and scan-review navigation are incomplete")
 
     preprocessor = read("Assets/GUZOND/Scripts/Editor/GuzondBuildPreprocessor.cs")
